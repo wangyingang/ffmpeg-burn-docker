@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+IMAGE="${BURN_FFMPEG_IMAGE:-ghcr.io/linuxserver/ffmpeg:latest}"
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+WRAPPER="$REPO_ROOT/scripts/ffmpeg-burn-docker"
+
+if ! command -v docker >/dev/null 2>&1; then
+  echo "error: docker command not found" >&2
+  exit 1
+fi
+
+if ! docker info >/dev/null 2>&1; then
+  echo "error: docker daemon is not reachable" >&2
+  exit 1
+fi
+
+run_wrapper_ffmpeg() {
+  BURN_FFMPEG_IMAGE="$IMAGE" "$WRAPPER" "$@"
+}
+
+# Validate the exact runtime chain used by this project:
+# wrapper script -> docker run -> ffmpeg in container.
+if ! run_wrapper_ffmpeg -version >/dev/null 2>&1; then
+  echo "error: failed to run ffmpeg inside docker via wrapper script" >&2
+  exit 1
+fi
+
+# Assert required hard-subtitle filters exist to catch regressions.
+if ! run_wrapper_ffmpeg -hide_banner -h filter=subtitles >/dev/null 2>&1; then
+  echo "error: ffmpeg image is missing required 'subtitles' filter" >&2
+  exit 1
+fi
+
+if ! run_wrapper_ffmpeg -hide_banner -h filter=ass >/dev/null 2>&1; then
+  echo "error: ffmpeg image is missing required 'ass' filter" >&2
+  exit 1
+fi
+
+echo "docker health: OK (runtime + subtitles/ass filters)"

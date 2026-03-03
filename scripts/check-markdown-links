@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Validate local markdown links like [text](path/to/file.md).
+# Skip absolute URLs, anchors, and mailto links.
+
+repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$repo_root"
+
+failed=0
+
+while IFS= read -r -d '' md; do
+  md_dir="$(dirname "$md")"
+
+  while IFS= read -r link; do
+    target="$link"
+
+    case "$target" in
+      http://*|https://*|mailto:*|\#*|'')
+        continue
+        ;;
+    esac
+
+    # Drop optional title: path "title"
+    target="${target%% *}"
+    # Drop optional anchor: path#section
+    target="${target%%#*}"
+
+    # Resolve path relative to markdown file.
+    if [[ "$target" == /* ]]; then
+      resolved="${repo_root}${target}"
+    else
+      resolved="${md_dir}/${target}"
+    fi
+
+    if [[ ! -e "$resolved" ]]; then
+      echo "broken link: ${md} -> ${link}" >&2
+      failed=1
+    fi
+  done < <(grep -oE '\[[^][]+\]\(([^)]+)\)' "$md" | sed -E 's/^[^\(]*\(([^)]+)\)$/\1/' || true)
+done < <(find . -type f -name '*.md' -print0)
+
+if [[ $failed -ne 0 ]]; then
+  exit 1
+fi
+
+echo "markdown links: OK"

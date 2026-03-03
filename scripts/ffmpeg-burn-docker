@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+DOCKER_IMAGE="${BURN_FFMPEG_IMAGE:-ghcr.io/linuxserver/ffmpeg:latest}"
+DEFAULT_FONTS_DIR="$HOME/Library/Fonts"
+FONTS_DIR="${BURN_FONTS_DIR-$DEFAULT_FONTS_DIR}"
+FONTS_DIR_EXPLICIT=0
+FFMPEG_ARGS=()
+
+if [[ -n "${BURN_FONTS_DIR+x}" ]]; then
+  FONTS_DIR_EXPLICIT=1
+fi
+
+while (($#)); do
+  case "$1" in
+    --fonts-dir)
+      if (($# < 2)); then
+        echo "error: --fonts-dir requires a directory path" >&2
+        exit 1
+      fi
+      FONTS_DIR="$2"
+      FONTS_DIR_EXPLICIT=1
+      shift 2
+      ;;
+    --fonts-dir=*)
+      FONTS_DIR="${1#*=}"
+      FONTS_DIR_EXPLICIT=1
+      shift
+      ;;
+    --)
+      shift
+      FFMPEG_ARGS+=("$@")
+      break
+      ;;
+    *)
+      FFMPEG_ARGS+=("$1")
+      shift
+      ;;
+  esac
+done
+
+if ! command -v docker >/dev/null 2>&1; then
+  echo "error: docker is required to run ffmpeg-burn-docker" >&2
+  exit 1
+fi
+
+FONT_MOUNT_ARGS=()
+if [[ -n "$FONTS_DIR" ]]; then
+  FONTS_DIR="${FONTS_DIR/#\~/$HOME}"
+  if [[ -d "$FONTS_DIR" ]]; then
+    FONT_MOUNT_ARGS=(-v "$FONTS_DIR:$FONTS_DIR:ro")
+  elif [[ "$FONTS_DIR_EXPLICIT" -eq 1 ]]; then
+    echo "error: fonts directory does not exist: $FONTS_DIR" >&2
+    exit 1
+  fi
+fi
+
+exec docker run --rm \
+  -e PUID="$(id -u)" \
+  -e PGID="$(id -g)" \
+  -v "$PWD:$PWD" \
+  -v /tmp:/tmp \
+  "${FONT_MOUNT_ARGS[@]}" \
+  -w "$PWD" \
+  "$DOCKER_IMAGE" "${FFMPEG_ARGS[@]}"
