@@ -1,60 +1,47 @@
-# ffmpeg-smart-backend
+# ffmpeg-burn-docker
 
-A low-maintenance wrapper for using official Homebrew `ffmpeg` by default, with automatic Docker fallback only when subtitle burn-in (`subtitles`/`ass`) is requested and local ffmpeg lacks libass filters.
+一个极简脚本项目：只做一件事，使用 Docker 容器调用支持硬烧录字幕的 FFmpeg。
 
-## Why
+## 项目定位
 
-If you want:
-- stable day-to-day usage with `homebrew/core/ffmpeg`
-- subtitle burn support when needed
-- no long-term maintenance of a custom tap ffmpeg build
+- 本项目只负责：`ffmpeg-burn-docker`（Docker 中执行 FFmpeg）
+- 本项目不负责：
+  - 自动判断是否需要硬烧录字幕
+  - 本地 `ffmpeg` 与 Docker 之间的自动切换
+  - 普通转码任务分流
 
-this wrapper gives you that split automatically.
+如果不是硬烧录字幕场景，请直接使用你系统里的官方 `ffmpeg`。
 
-## Install
+注意：脚本默认会尝试挂载 `~/Library/Fonts`（若目录存在），你也可以通过 `--fonts-dir` 或 `BURN_FONTS_DIR` 指定字体目录。
+
+## 快速开始
 
 ```bash
-cd ~/Development/Working/ffmpeg-smart-backend
 make install
+
+# 示例：硬烧录字幕
+ffmpeg-burn-docker -i in.mp4 -vf "subtitles=sub.srt" out.mp4
 ```
 
-This installs `~/bin/ffmpeg-smart`.
+详细文档：
 
-## Usage
+- [安装文档](docs/install.md)
+- [使用文档](docs/usage.md)
+- [迁移文档](docs/migration.md)
+
+## 开发检查
 
 ```bash
-# normal video tasks: local ffmpeg
-ffmpeg-smart -i in.mp4 -c:v libx265 out.mp4
-
-# subtitle burn-in: auto fallback to docker if local lacks libass
-ffmpeg-smart -i in.mp4 -vf "subtitles=sub.srt" out.mp4
+make ci
 ```
 
-## Doctor
+该命令会执行脚本语法检查、Markdown 本地链接检查、Docker 健康检查；同样检查已配置在 GitHub Actions 中。
+Docker 健康检查会断言容器内 `ffmpeg` 存在 `subtitles` 与 `ass` filter，防止镜像升级导致字幕能力回归。
 
-```bash
-ffmpeg-smart --doctor
-```
+说明：`make ci` 现在要求 Docker daemon 处于可用状态。
 
-## Configuration
+## English Summary
 
-Environment variables:
-
-- `SMART_FFMPEG_LOCAL` (default: `ffmpeg`)
-- `SMART_FFMPEG_BACKEND` (`auto` | `local` | `docker`, default: `auto`)
-- `SMART_FFMPEG_IMAGE` (default: `ghcr.io/linuxserver/ffmpeg:latest`)
-
-Examples:
-
-```bash
-# force local only
-SMART_FFMPEG_BACKEND=local ffmpeg-smart -i in.mp4 out.mp4
-
-# force docker backend
-SMART_FFMPEG_BACKEND=docker ffmpeg-smart -i in.mp4 -vf "subtitles=sub.srt" out.mp4
-```
-
-## Notes
-
-- Docker fallback mounts `/Users`, `/tmp`, and current working directory.
-- If your media path is outside these roots, run from a directory where inputs/outputs are reachable via mounted paths.
+`ffmpeg-burn-docker` is a minimal wrapper that always runs FFmpeg inside Docker.
+It is designed for subtitle burn-in workflows only.
+For all non-burn-in tasks, call your official local `ffmpeg` directly.
