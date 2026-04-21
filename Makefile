@@ -12,11 +12,10 @@ check-docker:
 ci: test check-docs check-docker
 
 install: test
-	mkdir -p ~/bin
-	cp scripts/ffmpeg-burn-docker ~/bin/ffmpeg-burn-docker
-	chmod +x ~/bin/ffmpeg-burn-docker
-	@echo "installed: ~/bin/ffmpeg-burn-docker"
+	cp scripts/ffmpeg-burn-docker ~/.local/bin/ffmpeg-burn-docker
+	chmod +x ~/.local/bin/ffmpeg-burn-docker
+	@echo "installed: ~/.local/bin/ffmpeg-burn-docker"
 
 uninstall:
-	rm -f ~/bin/ffmpeg-burn-docker
-	@echo "removed: ~/bin/ffmpeg-burn-docker"
+	rm -f ~/.local/bin/ffmpeg-burn-docker
+	@echo "removed: ~/.local/bin/ffmpeg-burn-docker"
