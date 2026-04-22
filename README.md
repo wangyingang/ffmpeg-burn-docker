@@ -34,7 +34,6 @@ ffmpeg-burn-docker -i "example/example.mp4" -vf "subtitles=example/example.srt" 
 
 - [安装文档](docs/install.md)
 - [使用文档](docs/usage.md)
-- [迁移文档](docs/migration.md)
 
 ## 开发检查
 

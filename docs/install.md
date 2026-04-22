@@ -13,9 +13,9 @@
 make install
 ```
 
-默认安装路径：`~/bin/ffmpeg-burn-docker`
+默认安装路径：`~/.local/bin/ffmpeg-burn-docker`
 
-请确认 `~/bin` 已加入 `PATH`。
+请确认 `~/.local/bin` 已加入 `PATH`。
 
 ## 卸载
 

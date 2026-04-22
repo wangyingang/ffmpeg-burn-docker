@@ -70,6 +70,23 @@ ffmpeg-burn-docker --fonts-dir "$HOME/fonts" -y \
 
 如果你装的是思源黑体，`FontName` 可改为 `Source Han Sans`（以实际字体家族名为准）。
 
+## 字体相关要点
+
+如果你命令里用了 `fontsdir=`，请保证：
+
+1. `--fonts-dir`（或 `BURN_FONTS_DIR`）与 `fontsdir=` 指向同一路径
+2. 路径大小写完全一致
+3. `FontName` 与字体真实家族名一致
+
+示例：
+
+```bash
+ffmpeg-burn-docker --fonts-dir "$HOME/fonts" \
+  -i "example/example.mp4" \
+  -vf "subtitles=example/example.srt:charenc=UTF-8:fontsdir=$HOME/fonts:force_style='FontName=Noto Sans CJK SC,FontSize=16,Outline=2,Shadow=0,MarginV=8'" \
+  "example/example_zh_out.mp4"
+```
+
 ## 字幕乱码与编码转换
 
 如果字幕文件是 GBK 等非 UTF-8 编码，先转码：
